@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trefort Titkosító Kihívás</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        /* --- Alap stílusok --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        h1, h2 {
+            color: #0056b3;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            width: 100%;
+        }
+        
+        /* --- Fő elrendezés --- */
+        .main-layout {
+            display: flex;
+            flex-wrap: wrap; /* Törjön, ha kicsi a képernyő */
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* 1. Oszlop: A feladat */
+        .game-container {
+            flex: 1; 
+            min-width: 450px;
+            max-width: 800px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            box-sizing: border-box;
+        }
+        
+        /* 2. Oszlop: A tárcsa */
+        .disk-container {
+            flex: 1;
+            min-width: 400px;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            box-sizing: border-box;
+        }
+
+        /* --- Feladat stílusok --- */
+        .titkos-elem {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .titkos-szoveg {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #d9534f;
+            word-break: break-all;
+        }
+        .megoldas-input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        .megoldas-input:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 5px rgba(0,123,255,0.5);
+        }
+        .gomb-container {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn-clash {
+            font-family: 'Arial', sans-serif;
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-bottom: 6px solid #388E3C;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-clash:hover { background-color: #45a049; }
+        .btn-clash:active {
+            transform: translateY(2px);
+            border-bottom-width: 4px;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.1);
+        }
+        .leiras {
+            margin-top: 40px;
+            background-color: #e6f7ff;
+            border: 1px solid #b3e0ff;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        code {
+            background-color: #f1f1f1;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: "Courier New", monospace;
+        }
+        .kiemelt-kulcs {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #d9534f;
+            text-align: center;
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px dashed #0056b3;
+        }
+        
+        /* --- Tárcsa stílusok --- */
+        .cipher-wheel-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            max-width: 90vw;
+            max-height: 90vw;
+            background-color: #fff;
+            border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+        .marker {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 15px solid #d9534f;
+            z-index: 100;
+        }
+        .wheel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            box-sizing: border-box;
+        }
+        .outer-wheel {
+            width: 100%;
+            height: 100%;
+            border: 5px solid #0056b3;
+        }
+        .inner-wheel {
+            width: 75%;
+            height: 75%;
+            background-color: #e6f7ff;
+            border: 5px solid #007bff;
+            transition: transform 0.1s ease-out;
+        }
+        .letter {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin-left: -10px;
+            margin-top: -10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .outer-wheel .letter { color: #333; }
+        .inner-wheel .letter { color: #d9534f; }
+        .controls {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .controls label {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #0056b3;
+        }
+        #shift-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #d9534f;
+            min-width: 25px;
+            display: inline-block;
+        }
+        #shift-slider {
+            width: 100%;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* --- Modal (Pop-up) Stílusok --- */
+        
+        .modal-overlay {
+            display: none; /* Alapból rejtett */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); /* Fekete áttetsző háttér */
+            z-index: 1000; /* Legyen minden felett */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* A display: none felülírja ezt, a JS kapcsolja 'flex'-re */
+            display: none; 
+        }
+        
+        .modal-content {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            text-align: center;
+            position: relative;
+            animation: pop-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .modal-close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 2rem;
+            color: #aaa;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close-button:hover {
+            color: #333;
+        }
+
+        @keyframes pop-in {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>🔐 Trefort Titkosító Kihívás 🔐</h1>
+
+    <div class="main-layout">
+
+        <div class="game-container">
+            <div class="kihivas-resz">
+                <h2>Fejtsd meg a szakot!</h2>
+                <p>Az alábbi szöveg a BMSZC Trefort Ágoston Technikum egyik szakját rejti. A visszafejtéshez használd a mellette lévő interaktív Cézár-tárcsát!</p>
+                <div class="titkos-elem">
+                    <p class="titkos-szoveg">{{ titkos_szak }}</p>
+                    <input type="text" class="megoldas-input" id="megoldas-input" placeholder="Ide írd a megfejtést...">
+                </div>
+                <div class="gomb-container">
+                    <button id="ellenorzes-gomb" class="btn-clash">Ellenőrzés</button>
+                </div>
+                <p id="eredmeny-uzenet" style="text-align: center; font-weight: bold; margin-top: 15px;"></p>
+            </div>
+            <hr>
+            <div class="leiras">
+                <h2>Mi az a Cézár-kódolás?</h2>
+                <p>A módszer lényege az <strong>eltolás</strong>. Fogjuk az ábécé betűit, és mindegyiket eltoljuk "jobbra" egy meghatározott számmal (ezt hívjuk *kulcsnak*).</p>
+                <h3>Hogyan oldd meg?</h3>
+                <p>A visszafejtéshez (dekódoláshoz) pont az ellenkezőjét kell tenned: nem jobbra, hanem <strong>balra</strong> kell tolnod a betűket ugyanannyival.</p>
+                <p>Ebben a feladatban a kulcs (az eltolás mértéke), amit használnod kell:</p>
+                <div class="kiemelt-kulcs">
+                    {{ eltolas }}
+                </div>
+                <p style="margin-top: 15px;">A melletti tárcsát automatikusan beállítottuk erre az értékre. Keresd meg a titkosított betűt a <strong>belső (piros)</strong> körön, és olvasd le a párját a <strong>külső (kék)</strong> körről!</p>
+            </div>
+        </div>
+
+        <div class="disk-container">
+            <div class="controls">
+                <label for="shift-slider">Eltolás: <span id="shift-value">0</span></label>
+                <input type="range" id="shift-slider" min="0" max="34" value="0" step="1" data-eltolas="{{ eltolas }}">
+                <p style="font-size: 0.9rem; margin-top: 10px;">
+                    <strong>Kódolás:</strong> Külső ➔ Belső <br>
+                    <strong>Dekódolás:</strong> Belső ➔ Külső
+                </p>
+            </div>
+            <div class="cipher-wheel-container">
+                <div class="marker"></div>
+                <div class="wheel outer-wheel" id="outer-wheel"></div>
+                <div class="wheel inner-wheel" id="inner-wheel"></div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="siker-modal" class="modal-overlay">
+        <div class="modal-content">
+            <span id="modal-close-x" class="modal-close-button">&times;</span>
+            <h2>🎉 Szuper vagy! 🎉</h2>
+            <p style="font-size: 1.1rem; margin-bottom: 25px;">Helyes a megfejtés! Gyere a Trefortba tanulni!</p>
+            <button id="modal-close-btn" class="btn-clash">Király!</button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            // --- 1. RÉSZ: A FELADAT ELLENŐRZŐ SCRIPT ---
+            
+            const gomb = document.getElementById("ellenorzes-gomb");
+            const uzenetElem = document.getElementById("eredmeny-uzenet");
+            const inputMezo = document.getElementById("megoldas-input"); 
+
+            // Modal vezérlő elemek
+            const modal = document.getElementById('siker-modal');
+            const closeBtnX = document.getElementById('modal-close-x');
+            const closeBtnGomb = document.getElementById('modal-close-btn');
+
+            // Konfetti indító függvény
+            function triggerConfetti() {
+                const colors = ['#0056b3', '#ffffff', '#007bff', '#4da8ff'];
+                confetti({
+                    particleCount: 150,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 50,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 50,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: colors
+                });
+            }
+
+            // Modal bezáró függvény
+            function closeModal() {
+                modal.style.display = 'none';
+            }
+            
+            // Eseményfigyelők a modal bezárására
+            closeBtnX.addEventListener('click', closeModal);
+            closeBtnGomb.addEventListener('click', closeModal);
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+
+
+            // A GOMB ESEMÉNYFIGYELŐJE (MÓDOSÍTVA)
+            gomb.addEventListener("click", function() {
+                const tipp = inputMezo.value;
+                fetch('/ellenorzes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tipp: tipp }) 
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.siker) {
+                        // SIKER ESETÉN
+                        uzenetElem.textContent = "Tökéletes! Ez a helyes megoldás!";
+                        uzenetElem.style.color = "green";
+                        
+                        // Itt hívjuk meg a saját pop-up ablakot és a konfettit
+                        modal.style.display = 'flex';
+                        triggerConfetti();
+                        
+                    } else {
+                        // HIBA ESETÉN
+                        uzenetElem.textContent = "Ez még nem az. Próbáld újra!";
+                        uzenetElem.style.color = "red";
+                    }
+                })
+                .catch(error => {
+                    console.error('Hiba történt:', error);
+                    uzenetElem.textContent = "Hiba történt a szerver elérése közben.";
+                    uzenetElem.style.color = "red";
+                });
+            });
+
+
+            // --- 2. RÉSZ: A TÁRCSA GENERÁLÓ SCRIPT (A legutóbbi forgatással) ---
+            
+            const ALPHABET = "AÁBCDEÉFGHIÍJKLMNOÓÖŐPQRSTUÚÜŰVWXYZ";
+            const NUM_CHARS = ALPHABET.length;
+            const ANGLE_STEP = 360 / NUM_CHARS;
+            const OUTER_RADIUS_PX = 175;
+            const INNER_RADIUS_PX = 125;
+
+            const outerWheel = document.getElementById('outer-wheel');
+            const innerWheel = document.getElementById('inner-wheel');
+            const slider = document.getElementById('shift-slider');
+            const shiftValueDisplay = document.getElementById('shift-value');
+
+            function createLetter(char, index, radius) {
+                const angle = index * ANGLE_STEP;
+                const letterDiv = document.createElement('div');
+                letterDiv.className = 'letter';
+                letterDiv.textContent = char;
+                const rotation = angle - 90;
+                let letterRotation = 90; // Alapból a talpa néz befelé
+                
+                // Ha a kör alsó felén van (90 és 270 fok között)
+                if (angle > 90 && angle < 270) {
+                    letterRotation = -90; // A teteje néz befelé
+                }
+                
+                letterDiv.style.transform = `rotate(${rotation}deg) translateY(-${radius}px) rotate(${letterRotation}deg)`;
+                return letterDiv;
+            }
+
+            function initWheels() {
+                for (let i = 0; i < NUM_CHARS; i++) {
+                    const char = ALPHABET[i];
+                    outerWheel.appendChild(createLetter(char, i, OUTER_RADIUS_PX));
+                    innerWheel.appendChild(createLetter(char, i, INNER_RADIUS_PX));
+                }
+            }
+
+            function rotateWheel(shiftValue) {
+                shiftValueDisplay.textContent = shiftValue;
+                const rotationAngle = -(shiftValue * ANGLE_STEP);
+                innerWheel.style.transform = `translate(-50%, -50%) rotate(${rotationAngle}deg)`;
+            }
+
+            slider.addEventListener('input', (event) => {
+                const shiftValue = parseInt(event.target.value, 10);
+                rotateWheel(shiftValue);
+            });
+
+            initWheels();
+            
+            // A tárcsa automatikus beállítása a Flask által adott értékre
+            try {
+                const helyesEltolas = parseInt(slider.dataset.eltolas, 10);
+                if (!isNaN(helyesEltolas)) {
+                    slider.value = helyesEltolas;
+                    rotateWheel(helyesEltolas);
+                }
+            } catch (e) {
+                console.error("Nem sikerült beállítani a tárcsát:", e);
+            }
+        });
+    </script>
+
+</body>
+</html>
